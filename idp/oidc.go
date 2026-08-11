@@ -171,9 +171,11 @@ func newOIDC(ctx context.Context, cfg oidcConfig) (IdP, error) {
 		EndSession string `json:"end_session_endpoint"`
 	}
 	_ = provider.Claims(&disco) // end_session is optional
+
 	bearerAud := cfg.BearerAudience
+	bearerOidcConfig := oidc.Config{ClientID: bearerAud}
 	if bearerAud == "" {
-		bearerAud = cfg.ClientID
+		bearerOidcConfig.SkipClientIDCheck = true
 	}
 	return &oidcIdP{
 		oauth2: &oauth2.Config{
@@ -184,7 +186,7 @@ func newOIDC(ctx context.Context, cfg oidcConfig) (IdP, error) {
 			Scopes:       scopes,
 		},
 		verifier:       provider.Verifier(&oidc.Config{ClientID: cfg.ClientID}),
-		bearerVerifier: provider.Verifier(&oidc.Config{ClientID: bearerAud}),
+		bearerVerifier: provider.Verifier(&bearerOidcConfig),
 		endSession:     disco.EndSession,
 		provider:       provider,
 		pkce:           pkce,
