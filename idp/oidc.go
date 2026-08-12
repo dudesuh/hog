@@ -158,7 +158,7 @@ func newOIDC(ctx context.Context, cfg oidcConfig) (IdP, error) {
 	}
 	scopes := cfg.Scopes
 	if len(scopes) == 0 {
-		scopes = []string{oidc.ScopeOpenID, "profile", "email"}
+		scopes = []string{oidc.ScopeOpenID, "profile", "email", "groups"}
 	}
 	pkce := true
 	if cfg.PKCE != nil {
