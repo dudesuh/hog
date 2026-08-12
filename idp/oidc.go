@@ -28,6 +28,7 @@ type oidcIdP struct {
 	bearerVerifier *oidc.IDTokenVerifier
 	endSession     string
 	provider       *oidc.Provider
+	oauthProvider  *oidc.Provider
 	pkce           bool
 }
 
@@ -157,7 +158,7 @@ func newOIDC(ctx context.Context, cfg oidcConfig) (IdP, error) {
 	}
 	scopes := cfg.Scopes
 	if len(scopes) == 0 {
-		scopes = []string{oidc.ScopeOpenID, "profile", "email"}
+		scopes = []string{oidc.ScopeOpenID, "profile", "email", "groups"}
 	}
 	pkce := true
 	if cfg.PKCE != nil {
@@ -171,6 +172,11 @@ func newOIDC(ctx context.Context, cfg oidcConfig) (IdP, error) {
 		EndSession string `json:"end_session_endpoint"`
 	}
 	_ = provider.Claims(&disco) // end_session is optional
+
+	oauthProvider, err := NewProvider(ctx, cfg.Issuer)
+	if err != nil {
+		return nil, fmt.Errorf("oidc: discovery for %q: %w", cfg.Issuer, err)
+	}
 
 	bearerAud := cfg.BearerAudience
 	bearerOidcConfig := oidc.Config{ClientID: bearerAud}
@@ -186,9 +192,10 @@ func newOIDC(ctx context.Context, cfg oidcConfig) (IdP, error) {
 			Scopes:       scopes,
 		},
 		verifier:       provider.Verifier(&oidc.Config{ClientID: cfg.ClientID}),
-		bearerVerifier: provider.Verifier(&bearerOidcConfig),
+		bearerVerifier: oauthProvider.Verifier(&bearerOidcConfig),
 		endSession:     disco.EndSession,
 		provider:       provider,
+		oauthProvider:  oauthProvider,
 		pkce:           pkce,
 	}, nil
 }
